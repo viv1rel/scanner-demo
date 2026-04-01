@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Отгрузка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<style>
+:root {
+  --bg:      #F7F8FA;
+  --surface: #FFFFFF;
+  --s2:      #F0F2F5;
+  --border:  #E2E5EB;
+  --border2: #CDD2DB;
+  --txt:     #1A1D23;
+  --txt2:    #5A6070;
+  --txt3:    #9BA3B0;
+  --acc:     #2563EB;
+  --acc-bg:  #EEF3FD;
+  --ok:      #16A34A;
+  --ok-bg:   #ECFDF5;
+  --ok-br:   #BBF7D0;
+  --err:     #DC2626;
+  --err-bg:  #FEF2F2;
+  --err-br:  #FECACA;
+  --warn:    #D97706;
+  --warn-bg: #FFFBEB;
+  --warn-br: #FDE68A;
+  --sans:    'Manrope', sans-serif;
+  --mono:    'JetBrains Mono', monospace;
+  --radius:  10px;
+  --shadow:  0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  --shadow2: 0 4px 16px rgba(0,0,0,.10), 0 1px 4px rgba(0,0,0,.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; }
+body {
+  background: var(--bg);
+  color: var(--txt);
+  font-family: var(--sans);
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+}
+
+/* ── HEADER ─────────────────────────────────────────── */
+.hdr {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: var(--shadow);
+}
+.hdr-left { display:flex; align-items:center; gap:10px; }
+.back-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--acc); font-family: var(--sans); font-size: 14px;
+  font-weight: 600; padding: 6px 0; display:none;
+}
+.hdr-title { font-size: 16px; font-weight: 800; letter-spacing: -.3px; }
+.hdr-right { display:flex; align-items:center; gap:8px; }
+.conn-badge {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; color: var(--ok);
+  background: var(--ok-bg); border: 1px solid var(--ok-br);
+  border-radius: 20px; padding: 3px 9px;
+}
+.conn-dot { width:6px; height:6px; border-radius:50%; background:var(--ok); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── SCREENS ─────────────────────────────────────────── */
+.screen { display:none; flex:1; flex-direction:column; overflow-y:auto; }
+.screen.active { display:flex; }
+
+/* ── SCROLL WRAP ─────────────────────────────────────── */
+.wrap { padding: 14px; display:flex; flex-direction:column; gap:12px; flex:1; }
+
+/* ── CARD ─────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.card-hdr {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px; font-weight: 700;
+  color: var(--txt3);
+  text-transform: uppercase; letter-spacing: 1px;
+  display: flex; align-items: center; gap: 7px;
+}
+.card-hdr-icon { color: var(--acc); font-size: 14px; }
+
+/* ── HOME MENU ─────────────────────────────────────────── */
+.menu-item {
+  padding: 15px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 13px;
+  cursor: pointer; transition: background .12s;
+}
+.menu-item:last-child { border-bottom: none; }
+.menu-item:active { background: var(--s2); }
+.menu-icon-wrap {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.menu-icon-blue { background: var(--acc-bg); }
+.menu-icon-grey { background: var(--s2); }
+.menu-text { flex:1; }
+.menu-title { font-size: 14px; font-weight: 700; }
+.menu-sub { font-size: 12px; color: var(--txt2); margin-top: 2px; }
+.menu-arr { color: var(--border2); font-size: 20px; font-weight: 300; }
+
+/* ── ACTIVE SESSION BANNER ─────────────────────────────── */
+.active-banner {
+  background: var(--acc-bg);
+  border: 1px solid #BFDBFE;
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: none;
+  cursor: pointer;
+}
+.active-banner-head { display:flex; align-items:center; justify-content:space-between; }
+.active-banner-label { font-size: 11px; font-weight: 700; color: var(--acc); text-transform:uppercase; letter-spacing:.8px; }
+.active-banner-arr { color: var(--acc); font-size: 18px; }
+.active-banner-name { font-size: 14px; font-weight: 700; margin-top: 4px; }
+.active-banner-meta { font-size: 12px; color: var(--txt2); margin-top: 2px; }
+
+/* ── FORM ─────────────────────────────────────────────── */
+.form-group { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.form-group:last-child { border-bottom: none; }
+.form-label {
+  font-size: 11px; font-weight: 700; color: var(--txt2);
+  text-transform: uppercase; letter-spacing: .8px;
+  margin-bottom: 7px; display: block;
+}
+.form-select, .form-input {
+  width: 100%;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--txt);
+  font-family: var(--sans); font-size: 14px; font-weight: 500;
+  outline: none; appearance: none;
+  transition: border-color .15s, background .15s;
+}
+.form-select:focus, .form-input:focus {
+  border-color: var(--acc); background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.1);
+}
+.form-input::placeholder { color: var(--txt3); }
+
+/* ── TAGS ─────────────────────────────────────────────── */
+.tag-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+.tag {
+  background: var(--acc-bg); border: 1px solid #BFDBFE;
+  color: var(--acc); border-radius: 6px;
+  padding: 4px 8px 4px 10px;
+  font-family: var(--mono); font-size: 12px;
+  display: flex; align-items: center; gap: 5px;
+}
+.tag-x { cursor:pointer; opacity:.5; font-size:13px; line-height:1; }
+.tag-x:hover { opacity:1; }
+.tag-row { display:flex; gap:7px; margin-top:8px; }
+.tag-btn {
+  background: var(--acc); color: #fff;
+  border: none; border-radius: 8px;
+  padding: 10px 14px; font-size: 18px; font-weight: 700;
+  cursor: pointer; line-height: 1; flex-shrink: 0;
+}
+
+/* ── PRIMARY BUTTON ─────────────────────────────────────── */
+.btn-primary {
+  background: var(--acc); color: #fff;
+  border: none; border-radius: var(--radius);
+  padding: 13px; width: 100%;
+  font-family: var(--sans); font-size: 15px; font-weight: 700;
+  cursor: pointer; letter-spacing: .2px;
+  transition: background .12s, transform .08s;
+  box-shadow: 0 2px 8px rgba(37,99,235,.25);
+}
+.btn-primary:active { background: #1D4ED8; transform: scale(.99); }
+
+.btn-secondary {
+  background: var(--surface); color: var(--txt);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px; width: 100%;
+  font-family: var(--sans); font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background .12s;
+}
+.btn-secondary:active { background: var(--s2); }
+
+.btn-ok {
+  background: var(--ok); color: #fff;
+  border: none; border-radius: var(--radius);
+  padding: 12px; flex: 1;
+  font-family: var(--sans); font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: opacity .12s;
+}
+.btn-ok:active { opacity: .85; }
+
+.btn-err {
+  background: var(--err); color: #fff;
+  border: none; border-radius: var(--radius);
+  padding: 12px; flex: 1;
+  font-family: var(--sans); font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: opacity .12s;
+}
+.btn-err:active { opacity: .85; }
+
+.btn-ghost {
+  background: none; color: var(--acc);
+  border: 1px solid #BFDBFE; border-radius: var(--radius);
+  padding: 12px; flex: 1;
+  font-family: var(--sans); font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background .12s;
+}
+.btn-ghost:active { background: var(--acc-bg); }
+
+/* ── STATS BAR ─────────────────────────────────────────── */
+.stats-bar {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px; padding: 12px 14px 0;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 10px; text-align: center;
+  box-shadow: var(--shadow);
+}
+.stat-num {
+  font-size: 26px; font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-num.blue { color: var(--acc); }
+.stat-num.green { color: var(--ok); }
+.stat-num.red { color: var(--err); }
+.stat-lbl { font-size: 10px; font-weight: 600; color: var(--txt3); margin-top: 3px; text-transform:uppercase; letter-spacing:.6px; }
+
+/* ── CAMERA ─────────────────────────────────────────────── */
+.cam-box {
+  position: relative; width: 100%;
+  aspect-ratio: 4/3; background: #111;
+  overflow: hidden; cursor: pointer;
+}
+#video { width:100%; height:100%; object-fit:cover; display:block; }
+#qrc { display:none; }
+.cam-ov { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+.cam-f { width: 200px; height: 200px; position: relative; }
+.cam-f::before,.cam-f::after,.cam-f span::before,.cam-f span::after {
+  content:''; position:absolute; width:24px; height:24px;
+  border-color: #fff; border-style:solid;
+}
+.cam-f::before  { top:0; left:0;  border-width:3px 0 0 3px; }
+.cam-f::after   { top:0; right:0; border-width:3px 3px 0 0; }
+.cam-f span::before { bottom:0; left:0;  border-width:0 0 3px 3px; }
+.cam-f span::after  { bottom:0; right:0; border-width:0 3px 3px 0; }
+.scan-line {
+  position: absolute; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.8) 50%, transparent 100%);
+  animation: scanline 2s ease-in-out infinite;
+}
+@keyframes scanline { 0%{top:0;opacity:0} 5%{opacity:1} 95%{opacity:1} 100%{top:100%;opacity:0} }
+.cam-ph {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:10px; background:#1A1D23;
+  color:#9BA3B0; font-size:13px; font-weight:500;
+  text-align:center; padding:20px;
+}
+.cam-ph-icon { font-size:40px; opacity:.35; }
+
+/* ── SCAN BOTTOM ─────────────────────────────────────────── */
+.scan-row {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  display: flex; gap: 8px;
+  background: var(--surface);
+}
+.scan-input {
+  flex:1; background: var(--s2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px;
+  font-family: var(--mono); font-size: 14px; color: var(--txt);
+  outline: none; transition: border-color .15s;
+}
+.scan-input:focus { border-color: var(--acc); }
+.scan-input::placeholder { color: var(--txt3); }
+.scan-submit {
+  background: var(--acc); color: #fff;
+  border: none; border-radius: 8px;
+  padding: 10px 16px; font-size: 14px; font-weight: 700;
+  cursor: pointer;
+}
+
+/* ── SCAN FOOTER ACTIONS ─────────────────────────────────── */
+.scan-actions {
+  padding: 10px 12px 12px;
+  display: flex; gap: 8px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+/* ── FLASH OVERLAY ─────────────────────────────────────────── */
+.flash {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(15,15,20,.65);
+  backdrop-filter: blur(4px);
+  align-items: flex-end; justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.flash.show { display: flex; animation: fadeIn .18s ease; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.flash-sheet {
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  width: 100%; max-width: 480px;
+  padding: 20px 20px 28px;
+  display: flex; flex-direction: column; gap: 14px;
+  animation: slideUp .22s ease;
+  box-shadow: 0 -8px 40px rgba(0,0,0,.15);
+}
+@keyframes slideUp { from{transform:translateY(30px);opacity:0} to{transform:translateY(0);opacity:1} }
+.flash-handle { width:36px; height:4px; background:var(--border); border-radius:2px; margin:0 auto -6px; }
+.flash-status {
+  display: flex; align-items: center; gap: 12px;
+}
+.flash-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.flash-icon-ok   { background: var(--ok-bg); }
+.flash-icon-warn { background: var(--err-bg); }
+.flash-icon-info { background: var(--acc-bg); }
+.flash-title { font-size: 17px; font-weight: 800; }
+.flash-title.ok   { color: var(--ok); }
+.flash-title.warn { color: var(--err); }
+.flash-title.info { color: var(--acc); }
+.flash-sub { font-size: 12px; color: var(--txt2); margin-top: 2px; }
+
+.flash-props {
+  background: var(--s2); border-radius: 8px;
+  overflow: hidden;
+}
+.flash-prop {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 12px; border-bottom: 1px solid var(--border);
+}
+.flash-prop:last-child { border-bottom: none; }
+.fp-key { font-size: 12px; color: var(--txt2); font-weight: 500; }
+.fp-val { font-family: var(--mono); font-size: 12px; font-weight: 600; text-align: right; max-width: 55%; }
+
+.flash-btns { display: flex; gap: 8px; }
+
+/* ── LIST ITEMS ─────────────────────────────────────────── */
+.list-item {
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: pointer; transition: background .12s;
+}
+.list-item:last-child { border-bottom: none; }
+.list-item:active { background: var(--s2); }
+.li-main { flex:1; min-width:0; }
+.li-code { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--acc); }
+.li-sub  { font-size: 12px; color: var(--txt2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:3px; }
+.li-name { font-size: 14px; font-weight: 700; }
+.li-count { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--acc); }
+.li-meta { font-size: 12px; color: var(--txt2); }
+
+/* ── BADGE ─────────────────────────────────────────────── */
+.badge {
+  font-size: 11px; font-weight: 700; padding: 3px 9px;
+  border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+  margin-left: 8px;
+}
+.badge-ok   { background: var(--ok-bg);   color: var(--ok);   border: 1px solid var(--ok-br); }
+.badge-err  { background: var(--err-bg);  color: var(--err);  border: 1px solid var(--err-br); }
+.badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-br); }
+.badge-info { background: var(--acc-bg);  color: var(--acc);  border: 1px solid #BFDBFE; }
+
+/* ── SECTION LABEL ─────────────────────────────────────── */
+.section-lbl {
+  font-size: 11px; font-weight: 700; color: var(--txt3);
+  text-transform: uppercase; letter-spacing: .8px;
+  padding: 8px 14px 4px;
+}
+
+/* ── EMPTY ─────────────────────────────────────────────── */
+.empty {
+  padding: 40px 20px; text-align: center;
+  color: var(--txt3); font-size: 13px; font-weight: 500;
+}
+.empty-icon { font-size: 36px; opacity: .4; margin-bottom: 10px; }
+
+/* ── PROGRESS BAR ─────────────────────────────────────── */
+.progress-wrap { padding: 0 14px 4px; }
+.progress-bar  { height: 5px; background: var(--s2); border-radius: 3px; overflow:hidden; }
+.progress-fill { height:100%; background: var(--acc); border-radius:3px; transition: width .3s ease; }
+.progress-lbl  { display:flex; justify-content:space-between; font-size:11px; color:var(--txt2); margin-top:5px; font-weight:600; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-left">
+    <button class="back-btn" id="backBtn" onclick="goBack()">← Назад</button>
+    <div class="hdr-title" id="hdrTitle">Отгрузка</div>
+  </div>
+  <div class="hdr-right">
+    <div class="conn-badge"><div class="conn-dot"></div>В сети</div>
+  </div>
+</header>
+
+<!-- ══ ЭКРАН: ГЛАВНАЯ ══════════════════════════════════════ -->
+<div class="screen active" id="s-home">
+  <div class="wrap">
+
+    <!-- Активная сессия -->
+    <div class="active-banner" id="activeBanner" onclick="resumeSession()">
+      <div class="active-banner-head">
+        <div class="active-banner-label">▶ Активная отгрузка</div>
+        <div class="active-banner-arr">›</div>
+      </div>
+      <div class="active-banner-name" id="activeBannerName">—</div>
+      <div class="active-banner-meta" id="activeBannerMeta">—</div>
+    </div>
+
+    <!-- Меню -->
+    <div class="card">
+      <div class="menu-item" onclick="goTo('s-filter', 'Новая отгрузка')">
+        <div class="menu-icon-wrap menu-icon-blue">📦</div>
+        <div class="menu-text">
+          <div class="menu-title">Новая отгрузка</div>
+          <div class="menu-sub">Выбрать заказчика или заказ</div>
+        </div>
+        <div class="menu-arr">›</div>
+      </div>
+      <div class="menu-item" onclick="goTo('s-history', 'История')">
+        <div class="menu-icon-wrap menu-icon-grey">📋</div>
+        <div class="menu-text">
+          <div class="menu-title">История отгрузок</div>
+          <div class="menu-sub">Сохранённые результаты</div>
+        </div>
+        <div class="menu-arr">›</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ ЭКРАН: ФИЛЬТР ══════════════════════════════════════ -->
+<div class="screen" id="s-filter">
+  <div class="wrap">
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-hdr-icon">⚙</span> Параметры отгрузки</div>
+
+      <div class="form-group">
+        <label class="form-label">Тип фильтрации</label>
+        <select class="form-select" id="filterType" onchange="onFilterChange()">
+          <option value="client">По заказчику</option>
+          <option value="order">По номеру заказа</option>
+          <option value="client_order">Заказчик + номера заказов</option>
+          <option value="barcodes">По номерам дверей</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="fg-client">
+        <label class="form-label">Заказчик</label>
+        <select class="form-select" id="selClient">
+          <option value="">— выберите заказчика —</option>
+          <option>ООО СтройДом</option>
+          <option>ИП Смирнов А.В.</option>
+          <option>ООО ДомСтрой</option>
+          <option>ООО Рога и Копыта</option>
+          <option>ЗАО МегаСтрой</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="fg-orders" style="display:none">
+        <label class="form-label">Номера заказов</label>
+        <div class="tag-list" id="orderTags"></div>
+        <div class="tag-row">
+          <input class="form-input" id="orderInp" placeholder="Введите номер заказа…" style="margin:0">
+          <button class="tag-btn" onclick="addTag('order')">+</button>
+        </div>
+      </div>
+
+      <div class="form-group" id="fg-barcodes" style="display:none">
+        <label class="form-label">Штрихкоды дверей</label>
+        <div class="tag-list" id="barcodeTags"></div>
+        <div class="tag-row">
+          <input class="form-input" id="barcodeInp" placeholder="Введите штрихкод…" autocapitalize="characters" style="margin:0">
+          <button class="tag-btn" onclick="addTag('barcode')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="startSession()">Загрузить справочник и начать</button>
+  </div>
+</div>
+
+<!-- ══ ЭКРАН: СКАНИРОВАНИЕ ═════════════════════════════════ -->
+<div class="screen" id="s-scan">
+
+  <!-- Статистика -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-num blue" id="stTotal">0</div>
+      <div class="stat-lbl">В заказе</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num green" id="stDone">0</div>
+      <div class="stat-lbl">Отсканировано</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num red" id="stExtra">0</div>
+      <div class="stat-lbl">Вне заказа</div>
+    </div>
+  </div>
+
+  <!-- Прогресс -->
+  <div class="progress-wrap" style="margin-top:10px">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-lbl"><span id="progressText">0 из 0</span><span id="progressPct">0%</span></div>
+  </div>
+
+  <!-- Камера -->
+  <div style="padding:8px 14px 0">
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-hdr-icon">▣</span>
+        Сканирование — <span id="scanName" style="color:var(--txt);font-weight:700">—</span>
+      </div>
+      <div class="cam-box" id="camBox" onclick="startCamera()">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="qrc"></canvas>
+        <div class="cam-ov">
+          <div class="cam-f"><span></span><div class="scan-line"></div></div>
+        </div>
+        <div class="cam-ph" id="camPh">
+          <div class="cam-ph-icon">📷</div>
+          <div>Нажмите чтобы включить камеру</div>
+          <div style="font-size:11px;margin-top:4px;opacity:.6">или введите код вручную</div>
+        </div>
+      </div>
+      <div class="scan-row">
+        <input class="scan-input" id="scanInp" placeholder="Введите штрихкод вручную…" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+        <button class="scan-submit" onclick="scanManual()">ОК</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scan-actions">
+    <button class="btn-ghost" onclick="goTo('s-result', 'Список')">Список</button>
+    <button class="btn-ok" onclick="finishSession()">Завершить отгрузку</button>
+  </div>
+</div>
+
+<!-- ══ ЭКРАН: СПИСОК СКАНИРОВАНИЯ ═════════════════════════ -->
+<div class="screen" id="s-result">
+  <div class="wrap">
+    <div class="card">
+      <div class="card-hdr"><span class="card-hdr-icon">✓</span> Отсканированные двери</div>
+      <div id="resultScanned"></div>
+    </div>
+    <div class="card" id="resultMissingCard">
+      <div class="card-hdr"><span class="card-hdr-icon">!</span> Не найдены в отгрузке</div>
+      <div id="resultMissing"></div>
+    </div>
+    <button class="btn-secondary" onclick="goBack()">← Вернуться к сканированию</button>
+  </div>
+</div>
+
+<!-- ══ ЭКРАН: ИСТОРИЯ ══════════════════════════════════════ -->
+<div class="screen" id="s-history">
+  <div class="wrap">
+    <div class="card">
+      <div class="card-hdr"><span class="card-hdr-icon">◷</span> Завершённые отгрузки</div>
+      <div id="histList"><div class="empty"><div class="empty-icon">📋</div>Нет сохранённых отгрузок</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ЭКРАН: ДЕТАЛИ ОТГРУЗКИ ══════════════════════════════ -->
+<div class="screen" id="s-detail">
+  <div class="wrap">
+    <div class="card" id="detailCard">
+      <div class="card-hdr"><span class="card-hdr-icon">◈</span> <span id="detailTitle">—</span></div>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FLASH BOTTOM SHEET ══════════════════════════════════ -->
+<div class="flash" id="flash" onclick="onFlashBg(event)">
+  <div class="flash-sheet">
+    <div class="flash-handle"></div>
+    <div class="flash-status">
+      <div class="flash-icon" id="flashIcon"></div>
+      <div>
+        <div class="flash-title" id="flashTitle"></div>
+        <div class="flash-sub" id="flashSub"></div>
+      </div>
+    </div>
+    <div class="flash-props" id="flashProps"></div>
+    <div class="flash-btns" id="flashBtns"></div>
+  </div>
+</div>
+
+<script>
+// ══ ТЕСТОВЫЕ ДАННЫЕ ═══════════════════════════════════════════════════
+var DB = {
+  "DV-001": { barcode:"DV-001", order:"#А-1892", client:"ООО СтройДом",    model:"Металл 860×2050, правое", status:"ok" },
+  "DV-002": { barcode:"DV-002", order:"#А-1892", client:"ООО СтройДом",    model:"Металл 960×2050, левое",  status:"ok" },
+  "DV-003": { barcode:"DV-003", order:"#А-1892", client:"ООО СтройДом",    model:"МДФ 760×2000, правое",    status:"ok" },
+  "DV-004": { barcode:"DV-004", order:"#Б-2041", client:"ИП Смирнов А.В.", model:"Металл 860×2050, левое",  status:"ok" },
+  "DV-005": { barcode:"DV-005", order:"#Б-2041", client:"ИП Смирнов А.В.", model:"МДФ 860×2000, правое",    status:"ok" },
+  "DV-006": { barcode:"DV-006", order:"#В-3110", client:"ООО ДомСтрой",    model:"МДФ 960×2000, левое",     status:"ok" },
+  "DV-007": { barcode:"DV-007", order:"#В-3110", client:"ООО ДомСтрой",    model:"Металл 760×2100, правое", status:"ok" },
+  "DV-008": { barcode:"DV-008", order:"#Г-4001", client:"ЗАО МегаСтрой",   model:"Металл 860×2100, левое",  status:"ok" },
+  "DV-009": { barcode:"DV-009", order:"#А-1892", client:"ООО СтройДом",    model:"МДФ 860×2000, правое",    status:"ok" },
+  "DV-010": { barcode:"DV-010", order:"#Б-2041", client:"ИП Смирнов А.В.", model:"Металл 960×2050, левое",  status:"ok" },
+};
+
+// ══ СОСТОЯНИЕ ═════════════════════════════════════════════════════════
+var S = {
+  screen: 's-home',
+  history_stack: [],
+  session: null,
+  history: [],
+  scanning: false,
+  lastScanTs: 0,
+  flashTimer: null,
+  orderTags: [],
+  barcodeTags: [],
+};
+
+// ══ НАВИГАЦИЯ ═════════════════════════════════════════════════════════
+function goTo(id, title) {
+  S.history_stack.push({ id: S.screen, title: document.getElementById('hdrTitle').textContent });
+  _switchTo(id, title);
+}
+function goBack() {
+  if (!S.history_stack.length) return;
+  var prev = S.history_stack.pop();
+  _switchTo(prev.id, prev.title);
+}
+function _switchTo(id, title) {
+  document.getElementById(S.screen).classList.remove('active');
+  document.getElementById(id).classList.add('active');
+  S.screen = id;
+  document.getElementById('hdrTitle').textContent = title || 'Отгрузка';
+  document.getElementById('backBtn').style.display = S.history_stack.length ? 'block' : 'none';
+  if (id === 's-history') renderHistory();
+  if (id === 's-result')  renderResult();
+}
+
+// ══ ФИЛЬТР ════════════════════════════════════════════════════════════
+function onFilterChange() {
+  var t = document.getElementById('filterType').value;
+  document.getElementById('fg-client').style.display   = (t==='client'||t==='client_order') ? '' : 'none';
+  document.getElementById('fg-orders').style.display   = (t==='order'||t==='client_order')  ? '' : 'none';
+  document.getElementById('fg-barcodes').style.display = (t==='barcodes') ? '' : 'none';
+}
+
+function addTag(type) {
+  if (type === 'order') {
+    var v = document.getElementById('orderInp').value.trim();
+    if (!v || S.orderTags.includes(v)) return;
+    S.orderTags.push(v);
+    document.getElementById('orderInp').value = '';
+    renderTags('orderTags', S.orderTags, 'order');
+  } else {
+    var v = document.getElementById('barcodeInp').value.trim().toUpperCase();
+    if (!v || S.barcodeTags.includes(v)) return;
+    S.barcodeTags.push(v);
+    document.getElementById('barcodeInp').value = '';
+    renderTags('barcodeTags', S.barcodeTags, 'barcode');
+  }
+}
+function removeTag(type, val) {
+  if (type==='order') { S.orderTags = S.orderTags.filter(function(x){return x!==val;}); renderTags('orderTags', S.orderTags, 'order'); }
+  else                { S.barcodeTags = S.barcodeTags.filter(function(x){return x!==val;}); renderTags('barcodeTags', S.barcodeTags, 'barcode'); }
+}
+function renderTags(elId, arr, type) {
+  document.getElementById(elId).innerHTML = arr.map(function(t) {
+    return '<div class="tag">'+t+'<span class="tag-x" onclick="removeTag(\''+type+'\',\''+t+'\')">×</span></div>';
+  }).join('');
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.target.id === 'orderInp'   && e.key === 'Enter') addTag('order');
+  if (e.target.id === 'barcodeInp' && e.key === 'Enter') addTag('barcode');
+});
+
+// ══ СТАРТ СЕССИИ ══════════════════════════════════════════════════════
+function startSession() {
+  var type   = document.getElementById('filterType').value;
+  var client = document.getElementById('selClient').value;
+  var name, catalog;
+
+  if (type === 'client') {
+    if (!client) { alert('Выберите заказчика'); return; }
+    name    = client;
+    catalog = Object.values(DB).filter(function(d){ return d.client === client; });
+  } else if (type === 'order') {
+    if (!S.orderTags.length) { alert('Добавьте хотя бы один номер заказа'); return; }
+    name    = 'Заказы: ' + S.orderTags.join(', ');
+    catalog = Object.values(DB).filter(function(d){ return S.orderTags.indexOf(d.order) !== -1; });
+  } else if (type === 'client_order') {
+    if (!client) { alert('Выберите заказчика'); return; }
+    name    = client + (S.orderTags.length ? ' · ' + S.orderTags.join(', ') : '');
+    catalog = Object.values(DB).filter(function(d){
+      return d.client === client && (!S.orderTags.length || S.orderTags.indexOf(d.order) !== -1);
+    });
+  } else {
+    if (!S.barcodeTags.length) { alert('Добавьте хотя бы один штрихкод'); return; }
+    name    = 'Поиск ' + S.barcodeTags.length + ' дв.';
+    catalog = S.barcodeTags.map(function(b){ return DB[b]; }).filter(Boolean);
+  }
+
+  if (!catalog.length) { alert('По выбранным параметрам дверей не найдено'); return; }
+
+  S.session = {
+    name: name, date: new Date(),
+    catalog: catalog,
+    catalogSet: {},
+    scanned: [], scannedSet: {},
+    extra: [],
+  };
+  catalog.forEach(function(d){ S.session.catalogSet[d.barcode] = true; });
+
+  updateStats();
+  document.getElementById('scanName').textContent = name;
+  updateActiveBanner();
+  goTo('s-scan', 'Сканирование');
+}
+
+function resumeSession() {
+  if (!S.session) return;
+  document.getElementById('scanName').textContent = S.session.name;
+  updateStats();
+  goTo('s-scan', 'Сканирование');
+}
+
+// ══ СКАНИРОВАНИЕ ══════════════════════════════════════════════════════
+function doScan(raw) {
+  var code = raw.trim().toUpperCase();
+  if (!S.session) return;
+  var sess = S.session;
+
+  if (sess.scannedSet[code]) {
+    showFlash('already', DB[code] || { barcode: code, model:'—', client:'—', order:'—' });
+    return;
+  }
+  var door = DB[code];
+  if (!door) {
+    showFlash('unknown', { barcode: code, model:'—', client:'—', order:'—' });
+    return;
+  }
+  if (sess.catalogSet[code]) {
+    sess.scanned.push({ barcode:code, door:door, ts:new Date(), status:'ok' });
+    sess.scannedSet[code] = true;
+    updateStats();
+    showFlash('ok', door);
+  } else {
+    showFlash('warn', door);
+  }
+  updateActiveBanner();
+}
+
+function scanManual() {
+  var v = document.getElementById('scanInp').value.trim();
+  if (!v) return;
+  doScan(v);
+  document.getElementById('scanInp').value = '';
+}
+document.addEventListener('keydown', function(e) {
+  if (e.target.id === 'scanInp' && e.key === 'Enter') scanManual();
+});
+
+// HID (Atol аппаратный сканер)
+var _hidBuf = '', _hidT = null;
+document.addEventListener('keydown', function(e) {
+  if (S.screen !== 's-scan') return;
+  var active = document.activeElement;
+  if (active && (active.id === 'scanInp')) return;
+  if (e.key === 'Enter') {
+    if (_hidBuf.length > 2) doScan(_hidBuf);
+    _hidBuf = '';
+    return;
+  }
+  if (e.key.length === 1) {
+    _hidBuf += e.key;
+    clearTimeout(_hidT);
+    _hidT = setTimeout(function(){ _hidBuf = ''; }, 80);
+  }
+});
+
+// ══ СТАТИСТИКА ════════════════════════════════════════════════════════
+function updateStats() {
+  if (!S.session) return;
+  var total = S.session.catalog.length;
+  var done  = S.session.scanned.length;
+  var extra = S.session.extra.length;
+  var pct   = total > 0 ? Math.round(done / total * 100) : 0;
+  document.getElementById('stTotal').textContent  = total;
+  document.getElementById('stDone').textContent   = done;
+  document.getElementById('stExtra').textContent  = extra;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = done + ' из ' + total;
+  document.getElementById('progressPct').textContent  = pct + '%';
+}
+
+function updateActiveBanner() {
+  if (!S.session) { document.getElementById('activeBanner').style.display = 'none'; return; }
+  var done  = S.session.scanned.length + S.session.extra.length;
+  var total = S.session.catalog.length;
+  document.getElementById('activeBanner').style.display = '';
+  document.getElementById('activeBannerName').textContent = S.session.name;
+  document.getElementById('activeBannerMeta').textContent = 'Отсканировано ' + done + ' из ' + total;
+}
+
+// ══ ЗАВЕРШЕНИЕ ════════════════════════════════════════════════════════
+function finishSession() {
+  if (!S.session) return;
+  var total = S.session.scanned.length + S.session.extra.length;
+  if (!total && !confirm('Ничего не отсканировано. Завершить?')) return;
+  S.history.unshift({
+    name:    S.session.name,
+    date:    S.session.date,
+    catalog: S.session.catalog.length,
+    scanned: S.session.scanned.slice(),
+    extra:   S.session.extra.slice(),
+  });
+  S.session = null;
+  document.getElementById('activeBanner').style.display = 'none';
+  S.history_stack = [];
+  _switchTo('s-history', 'История');
+}
+
+// ══ РЕЗУЛЬТАТ ТЕКУЩЕЙ СЕССИИ ══════════════════════════════════════════
+function renderResult() {
+  var sess = S.session;
+  var sc = document.getElementById('resultScanned');
+  var ms = document.getElementById('resultMissing');
+  var mc = document.getElementById('resultMissingCard');
+  if (!sess || (!sess.scanned.length && !sess.extra.length)) {
+    sc.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>Ещё ничего не отсканировано</div>';
+    mc.style.display = 'none';
+    return;
+  }
+  var all = sess.scanned.concat(sess.extra);
+  sc.innerHTML = all.map(function(s) {
+    var cls = s.status === 'extra' ? 'badge-warn' : 'badge-ok';
+    var lbl = s.status === 'extra' ? 'Вне заказа' : 'В заказе';
+    return '<div class="list-item"><div class="li-main"><div class="li-code">'+s.barcode+'</div><div class="li-sub">'+s.door.client+' · '+s.door.order+'</div></div><span class="badge '+cls+'">'+lbl+'</span></div>';
+  }).join('');
+  var missing = sess.catalog.filter(function(d){ return !sess.scannedSet[d.barcode]; });
+  if (missing.length) {
+    mc.style.display = '';
+    ms.innerHTML = missing.map(function(d) {
+      return '<div class="list-item"><div class="li-main"><div class="li-code">'+d.barcode+'</div><div class="li-sub">'+d.model+'</div></div><span class="badge badge-err">Не найдена</span></div>';
+    }).join('');
+  } else {
+    mc.style.display = 'none';
+  }
+}
+
+// ══ ИСТОРИЯ ═══════════════════════════════════════════════════════════
+function renderHistory() {
+  var el = document.getElementById('histList');
+  if (!S.history.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div>Нет сохранённых отгрузок</div>';
+    return;
+  }
+  el.innerHTML = S.history.map(function(h, i) {
+    var d  = h.date;
+    var ds = ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear();
+    var total = h.scanned.length + h.extra.length;
+    return '<div class="list-item" onclick="showDetail('+i+')">'
+      + '<div class="li-main"><div class="li-head"><div class="li-name">'+h.name+'</div><div class="li-count">'+total+' дв.</div></div>'
+      + '<div class="li-meta">'+ds+' · план: '+h.catalog+' · доп: '+h.extra.length+'</div></div>'
+      + '<div style="color:var(--border2);font-size:20px;margin-left:8px">›</div></div>';
+  }).join('');
+}
+
+function showDetail(idx) {
+  var h = S.history[idx];
+  document.getElementById('detailTitle').textContent = h.name;
+  var all = h.scanned.concat(h.extra);
+  document.getElementById('detailBody').innerHTML = all.length
+    ? all.map(function(s) {
+        var cls = s.status==='extra' ? 'badge-warn' : 'badge-ok';
+        var lbl = s.status==='extra' ? 'Вне заказа' : 'В заказе';
+        return '<div class="list-item"><div class="li-main"><div class="li-code">'+s.barcode+'</div><div class="li-sub">'+s.door.client+' · '+s.door.order+'</div></div><span class="badge '+cls+'">'+lbl+'</span></div>';
+      }).join('')
+    : '<div class="empty"><div class="empty-icon">📭</div>Пусто</div>';
+  goTo('s-detail', h.name);
+}
+
+// ══ FLASH ════════════════════════════════════════════════════════════
+function showFlash(type, door) {
+  clearTimeout(S.flashTimer);
+  var fl    = document.getElementById('flash');
+  var icon  = document.getElementById('flashIcon');
+  var title = document.getElementById('flashTitle');
+  var sub   = document.getElementById('flashSub');
+  var props = document.getElementById('flashProps');
+  var btns  = document.getElementById('flashBtns');
+
+  btns.innerHTML = '';
+
+  var rows = [
+    ['Штрихкод', door.barcode||'—'],
+    ['Заказчик', door.client||'—'],
+    ['Заказ',    door.order||'—'],
+    ['Модель',   door.model||'—'],
+  ];
+  props.innerHTML = rows.map(function(r){
+    return '<div class="flash-prop"><span class="fp-key">'+r[0]+'</span><span class="fp-val">'+r[1]+'</span></div>';
+  }).join('');
+
+  function makeBtn(cls, text, fn) {
+    var b = document.createElement('button');
+    b.className = cls; b.textContent = text; b.onclick = fn;
+    btns.appendChild(b);
+  }
+
+  if (type === 'ok') {
+    icon.className = 'flash-icon flash-icon-ok'; icon.textContent = '✓';
+    title.className = 'flash-title ok'; title.textContent = 'Добавлено';
+    sub.textContent = 'Дверь входит в текущую отгрузку';
+    makeBtn('btn-ok', 'Продолжить', hideFlash);
+    S.flashTimer = setTimeout(hideFlash, 1800);
+
+  } else if (type === 'warn') {
+    icon.className = 'flash-icon flash-icon-warn'; icon.textContent = '⚠';
+    title.className = 'flash-title warn'; title.textContent = 'Не в этой отгрузке';
+    sub.textContent = 'Эта дверь относится к другому заказчику или заказу';
+    makeBtn('btn-ok', 'Добавить всё равно', function() {
+      S.session.extra.push({ barcode:door.barcode, door:door, ts:new Date(), status:'extra' });
+      S.session.scannedSet[door.barcode] = true;
+      document.getElementById('stExtra').textContent = S.session.extra.length;
+      updateActiveBanner();
+      hideFlash();
+    });
+    makeBtn('btn-err', 'Пропустить', hideFlash);
+
+  } else if (type === 'unknown') {
+    icon.className = 'flash-icon flash-icon-warn'; icon.textContent = '?';
+    title.className = 'flash-title warn'; title.textContent = 'Не найдено в базе';
+    sub.textContent = door.barcode + ' отсутствует в справочнике';
+    props.innerHTML = '';
+    makeBtn('btn-ghost', 'Закрыть', hideFlash);
+
+  } else if (type === 'already') {
+    icon.className = 'flash-icon flash-icon-info'; icon.textContent = '✓';
+    title.className = 'flash-title info'; title.textContent = 'Уже отсканирована';
+    sub.textContent = 'Эта дверь уже добавлена в текущую отгрузку';
+    makeBtn('btn-ghost', 'Закрыть', hideFlash);
+    S.flashTimer = setTimeout(hideFlash, 1500);
+  }
+
+  fl.classList.add('show');
+}
+
+function hideFlash() {
+  clearTimeout(S.flashTimer);
+  document.getElementById('flash').classList.remove('show');
+}
+function onFlashBg(e) {
+  if (e.target === document.getElementById('flash')) hideFlash();
+}
+
+// ══ КАМЕРА ════════════════════════════════════════════════════════════
+function startCamera() {
+  if (S.scanning) return;
+  var ph = document.getElementById('camPh');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    ph.innerHTML = '<div style="color:var(--err)">Камера недоступна</div><div style="margin-top:6px;font-size:12px">Используйте ввод вручную</div>';
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:'environment'}, width:{ideal:1280} } })
+    .then(function(stream) {
+      var v = document.getElementById('video');
+      v.srcObject = stream;
+      ph.style.display = 'none';
+      document.getElementById('camBox').onclick = null;
+      S.scanning = true;
+      requestAnimationFrame(tick);
+    })
+    .catch(function() {
+      ph.innerHTML = '<div style="color:var(--err)">Нет доступа к камере</div><div style="margin-top:6px;font-size:12px">Используйте ввод вручную</div>';
+    });
+}
+
+function tick() {
+  if (!S.scanning) return;
+  var v = document.getElementById('video');
+  var c = document.getElementById('qrc');
+  if (v.readyState === v.HAVE_ENOUGH_DATA) {
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    var ctx = c.getContext('2d'); ctx.drawImage(v,0,0);
+    var img  = ctx.getImageData(0,0,c.width,c.height);
+    var code = jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});
+    if (code && Date.now()-S.lastScanTs > 2000) {
+      S.lastScanTs = Date.now();
+      doScan(code.data);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+// init
+onFilterChange();
+</script>
+</body>
+</html>
